@@ -1,0 +1,155 @@
+<template>
+    <!-- <div data-id="cmpbody" class="bg-white scanMN">   
+        <div data-id="stocktransscan">
+            <h1>Stocck Transfer From LWC </h1>    
+
+
+
+        </div>
+    </div> -->
+    <template if:true={showSpinner}>
+        <lightning-spinner
+            variant="brand"
+            size="large"
+            alternative-text={spinnerContent}
+            class="mainSpinClass">
+        </lightning-spinner>
+    </template>
+    <template if:true={showSpinnerItem}>
+        <span class="cl2">
+            <div class="custom-spinner slds-spinner_container">
+                <div role="status" class="slds-spinner slds-spinner_large slds-spinner_brand">
+                    <span class="slds-assistive-text">Loading</span>
+                    <div class="slds-spinner__dot-a"></div>
+                    <div class="slds-spinner__dot-b"></div>
+                </div>
+                <div class="custom-loading-text">
+                    {spinnerContent}
+                </div>
+            </div>
+        </span>
+    </template>
+
+      <div class="slds-container--fluid">
+        <template if:true={showDeleteModal}>
+            <section role="dialog" tabindex="-1" aria-modal="true" aria-label="Delete Confirmation"
+                class="slds-modal slds-fade-in-open">
+                <div class="slds-modal__container">
+                    <button class="slds-button slds-button_icon slds-modal__close slds-button_icon-inverse"
+                        onclick={closeDeleteModal}>
+                        <lightning-icon icon-name="utility:close" alternative-text="close" variant="inverse"
+                            size="small" title="close">
+                        </lightning-icon>
+                        <span class="slds-assistive-text">Cancel and close</span>
+                    </button>
+
+                    <div class="slds-modal__content slds-p-around_medium slds-modal__content_headless"
+                        id="modal-content-id-1" style="min-height: 99px">
+                        <h1 style="padding-top: 24px;padding-left: 175px;font-size: 19px;">
+                            {labelDeleteConfirmation}
+                        </h1>
+                    </div>
+
+                    <div class="slds-modal__footer">
+                        <button class="slds-button slds-button_neutral" onclick={closeDeleteModal}>
+                            {labelCancel}
+                        </button>
+                        <button class="slds-button slds-button_destructive" onclick={deleteSelected}>
+                            {labelDelete}
+                        </button>
+                    </div>
+                </div>
+            </section>
+            <div class="slds-backdrop slds-backdrop_open" role="presentation"></div>
+        </template>
+    </div>
+
+    <div class="slds-page-header slds-page-header--object-home" role="banner">
+        <div class="slds-grid">
+            <!-- Left side: Icon + Title -->
+            <div class="slds-col slds-has-flexi-truncate">
+                <div class="slds-media slds-no-space slds-grow">
+                    <div class="slds-media__figure">
+                        <span aria-hidden="true" class="slds-icon slds-icon--large cl1">
+                            <img src="/resource/1482140524000/SLDS213/assets/icons/custom/stock_disp.png"
+                                 width="58"
+                                 style="background-color: #0B5CAB; border-radius: 40px;" />
+                        </span>
+                    </div>
+                    <div class="slds-media__body cl2">
+                        <nav class="slds-context-bar__secondary" role="navigation">
+                            <ul class="slds-grid">
+                                <li class="slds-context-bar__item slds-context-bar__dropdown-trigger slds-dropdown-trigger slds-dropdown-trigger--hover cl3"
+                                    aria-haspopup="true">
+                                    <a class="slds-context-bar__label-action cl4" title="Menu Item" onclick={handleCancel}>
+                                        <span class="slds-truncate">
+                                            <div class="slds-page-header__title slds-truncate" title={label.Stock_Trans_Picking_Putaway}>
+                                                {label.Stock_Trans_Picking_Putaway}
+                                            </div>
+                                        </span>
+                                    </a>
+                                </li>
+                            </ul>
+                        </nav>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Right side: Lookups -->
+        <!-- Source Site Lookup -->
+<div class="slds-col slds-size_1-of-1 slds-large-size_3-of-12 slds-p-around_x-small">
+    <label class="slds-form-element__label">{label.Stock_Trans_Source_Site}*</label>
+    <c-custom-input-lookup-l-w-c
+        data-id="sourceSite"
+        obj-name="Site__c"
+        icon-name="custom:custom32"
+        required
+        selected-value={site.Id}
+        selected-name-url={siteUrl}
+        search-placeholder={label.Stock_Trans_Source_Site}
+        is-value-selected={siteSelected}
+        onlookupselected={handleSourceSiteSelected}
+        onremove={handleSourceSiteRemoved}>
+    </c-custom-input-lookup-l-w-c>
+</div>
+
+<!-- Destination Site Lookup -->
+<!-- <div class="slds-col slds-size_1-of-1 slds-large-size_3-of-12 slds-p-around_x-small">
+    <label class="slds-form-element__label">{label.Destination_Site}</label>
+    <c-custom-input-lookup-l-w-c
+        data-id="destSite"
+        obj-name="Site__c"
+        icon-name="custom:custom32"
+        required
+        selected-value={siteDest.Id}
+        selected-name-url={siteDestUrl}
+        search-placeholder={label.Destination_Site}
+        is-value-selected={siteDestSelected}
+        onlookupselected={handleDestSiteSelected}
+        onremove={handleDestSiteRemoved}>
+    </c-custom-input-lookup-l-w-c>
+</div> -->
+
+<!-- Cart Lookup (only if Source Site selected) -->
+<!-- <template if:true={siteSelected}> -->
+    <div class="slds-col slds-size_1-of-1 slds-large-size_3-of-12 slds-p-around_x-small">
+        <label class="slds-form-element__label">22{label.Cart}*</label>
+        <c-input-lookup
+            data-id="cart"
+            obj-name="Cart__c"
+            icon-name="custom:custom51"
+            required
+            selected-value={cart.Id}
+            selected-name-url={cartUrl}
+            search-placeholder={label.Cart}
+            is-value-selected={cartSelected}
+            qry={cartFilter}
+            onlookupselected={handleCartSelected}
+            onremove={handleCartRemoved}>
+        </c-input-lookup>
+    </div>
+<!-- </template> -->
+
+        </div>
+    </div>
+</template>

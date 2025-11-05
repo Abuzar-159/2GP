@@ -1,0 +1,578 @@
+<aura:component controller="AdjustmentEntriesLightning" implements="force:hasSObjectName,force:hasRecordId,force:appHostable,forceCommunity:availableForAllPageTypes,flexipage:availableForRecordHome,force:appHostable,force:lightningQuickActionWithoutHeader" access="global">
+    <ltng:require styles="/resource/PickPackShipResource/assets/styles/erp_mark7_bootstrap.css, /resource/PickPackShipResource/assets/styles/font-awesome.css,
+                          /resource/SLDS/assets/styles/salesforce-lightning-design-system-ltng.css
+                          "/>
+
+    <aura:attribute name="isMultiCurrency" type="Boolean" default="false"/>
+    <aura:attribute name="currencyList" type="List"/>
+    <aura:attribute name="Instance"    type="AdjustmentEntriesLightning" />
+    <aura:attribute name="Tab"         type="String" 						default="Tab1" />
+    <aura:attribute name="showSpinner" type="Boolean" 						default="false" />
+    <aura:attribute name="showMessage" type="Boolean" 						default="false" />
+    <aura:attribute name="TotalDebit"  type="Integer" default="0"  />
+    <aura:attribute name="TotalCredit"  type="Integer" default="0"  />
+    <aura:attribute name="editTotalCredit"  type="Integer" default="0"  />
+    <aura:attribute name="editTotalDebit"  type="Integer" default="0"  />
+    <aura:attribute name="message"     type="String" />
+    <aura:attribute name="BRId"     type="String" />
+    <aura:attribute name="FromBR"     type="String" default="false"/>
+    <aura:attribute name="mesgType"     type="String" default="slds-notify slds-notify_toast slds-theme--error"/>
+    <aura:attribute name="PNS" type="Object"/>
+    <aura:attribute name="startCount" type="Integer" default="0"/>
+    <aura:attribute name="endCount" type="Integer" default="0"/>
+    <aura:attribute name="Offset" type="Integer" default="0"/>
+    <aura:attribute name="recSize" type="Integer" default="0"/>
+    <aura:attribute name="PageNum" type="Integer" default="0"/>
+    <aura:attribute name="show" type="Integer" default="10"/>
+    <aura:attribute name="setSearch" type="String" />
+    <aura:attribute name="selTransaction" type="String" />
+    <aura:attribute name="summary" type="String" />
+    <aura:attribute name="CheckOffset" type="Boolean" default="false"/>
+    <aura:attribute name="showPOPUp" type="Boolean" default="false" />
+     <aura:attribute name="showsave" type="Boolean" default="true" />
+    <aura:attribute name="showEditPopup" type="Boolean" default="false" />
+    <aura:handler name="init" value="{!this}" action="{!c.doinit}" />
+    <aura:handler name="change" value="{!v.Instance.DefaultOrg.Company__c}" action = "{!c.updateTransaction}" />
+    <aura:handler name="Search_Event" event="c:SearchEvent" action="{!c.handleComponentEvent}"/>
+
+    <div class="" style="background:#ffffff;"><!--erp_mark7-->
+        <aura:if isTrue="{!v.showMessage}">
+            <div class="maq-only">
+                <div class="slds-notify_container slds-is-absolute">
+                    <div class="{!v.mesgType}" role="alert">
+                        <span class="slds-icon_container slds-icon-utility-success slds-m-right_small slds-no-flex slds-align-top" title="">
+                             <lightning:icon iconName="utility:success"
+                            size="small"
+                             variant="inverse"
+                            alternativeText="Success"/>
+                           
+                        </span>
+                        <div class="slds-notify__content adjustE-class1">
+                            <h2 class="slds-text-heading_small ">{!v.message}</h2>
+                        </div>
+
+                        <div class="slds-notify__content adjustE-class2">
+                            <button class="slds-button slds-button_icon slds-notify__close slds-button_icon-inverse" title="Close"
+                                    onclick="{!c.hideNotification}">
+                                <lightning:icon iconName="utility:close" variant="inverse" size="x-small" alternativeText="{!$Label.c.Close_ProjectScheduler}" title="Close" />
+                                <span class="slds-assistive-text">{!$Label.c.Close_Timesheets}</span>
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </aura:if>
+        <div class="slds-page-header">
+            <div class="slds-grid">
+                <div class="slds-col slds-has-flexi-truncate">
+                    <div class="slds-media slds-no-space slds-grow">
+                        <aura:if isTrue="{!v.FromBR}">
+                            <div class="slds-media__figure">
+                                <lightning:button variant="success" label="{!$Label.c.Back_to_Reconciliation}" title="Back to Reconciliation" onclick="{!c.navigateToBRComponent}"/>
+                            </div>
+                        </aura:if>
+                        <div class="slds-media__figure">
+                            <lightning:icon iconName="standard:timesheet" size="large" alternativeText="{!$Label.c.timesheet_New}" title="timesheet" />
+                        </div>
+                        <div class="slds-media__body">
+                            <h1 class="slds-page-header__title slds-m-right--small slds-align-middle slds-truncate adjustE-class3">{!$Label.c.Adjustment_Entries}</h1>
+                        </div>
+                    </div>
+                </div>
+                <div class="slds-col slds-no-flex slds-grid slds-align-top" >
+                    <div class="slds-form-element slds-m-left--xx-small adjustE-class4">
+                        <c:CustomInputLookUp objectAPIName="Account" hideRemove ="{!v.Tab == 'Tab2'}" IconName="standard:drafts" selectedRecordId="{!v.Instance.DefaultOrg.Company__c}" qry="AND (Account_Type__C = 'Company' OR Account_Type__c = 'Company/Vendor')"/>
+                    </div>
+
+                    <div class="slds-form-element slds-m-left--xx-small">
+                        <div class="slds-form-element__control slds-input-has-icon slds-input-has-icon--right">
+                            <lightning:input type="Date"  value="{!v.Instance.startDate}" id="startdate"  Class="slds-input"  onchange="{!c.updateTransaction}" disabled="{!v.Tab == 'Tab2'}"  />
+                        </div>
+                    </div>
+
+                    <div class="slds-form-element slds-m-left--xx-small">
+                        <div class="slds-form-element__control slds-input-has-icon slds-input-has-icon--right">
+                            <lightning:input type="Date"  value="{!v.Instance.endDate}" Class="slds-input" id="enddate" onchange="{!c.updateTransaction}" disabled="{!v.Tab == 'Tab2'}" />
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <aura:if isTrue="{!v.Tab == 'Tab1'}">
+            <div id="content-path-1" class="slds-tabs--path__content slds-show" role="tabpanel" aria-labelledby="tab-path-1">
+                <div class="slds-m-top--small">
+                    <div>
+
+
+                        <div class="slds-grid slds-wrap">
+                            <div class="slds-col slds-size_1-of-1 slds-large-size_2-of-12">
+                                <span><c:StockTakeSearch searchString="{!v.setSearch}"/></span>
+                            </div>
+                            <div class="slds-col slds-size_1-of-1 slds-large-size_8-of-12">
+                                <aura:if isTrue="{!v.showSpinner}">
+                                    <div >
+                                        <lightning:spinner variant="brand" size="large" aura:id="mainSpin" class="mainSpinClass"/>
+                                    </div>
+                                </aura:if>
+                            </div>
+                        </div>
+
+
+                        <div class="container-fluid">
+                            <div class="row slds-m-bottom--small">
+
+                            </div>
+                        </div>
+                        <table class="slds-table slds-table--bordered slds-table--cell-buffer slds-no-row-hover adjustE-class5">
+                            <thead>
+                                <tr class="slds-text-title--caps">
+
+                                    <th scope="col" class="adjust-class6">
+                                        <span>
+                                            <lightning:button type="button" iconName="utility:add" label="{!$Label.c.New_AddTimeCardEntry}" onclick="{!c.showGFLES}" class="lhmaq"/>
+                                        </span>
+                                    </th>
+                                    <th scope="col"> <div class="slds-truncate2" title="Transaction Name">{!$Label.c.Transaction_Name_AdjustmentEntries}</div> </th>
+                                    <th class="mobiledisplaynone mobiledisplaynone-landscape" scope="col"> <div class="slds-truncate2" title="Adjustment Date">{!$Label.c.Adjustment_Date_AdjustmentEntries}</div> </th>
+                                    <th class="mobiledisplaynone mobiledisplaynone-landscape" scope="col"> <div class="slds-truncate2" title="Accounting Period">{!$Label.c.Accounting_Period_AdjustmentEntries} </div> </th>
+                                    <th class="mobiledisplaynone mobiledisplaynone-landscape" scope="col"> <div class="slds-truncate2" title="Category Type">{!$Label.c.Category_Type_AdjustmentEntries} </div> </th>
+                                    <th class="mobiledisplaynone mobiledisplaynone-landscape" scope="col"> <div class="slds-truncate2" title="Amount">{!$Label.c.Cash_Payment_Amount}</div> </th>
+                                    <th class="mobiledisplaynone mobiledisplaynone-landscape" scope="col"> <div class="slds-truncate2" title="Transaction Status">{!$Label.c.Transaction_Status_AdjustmentEntries} </div> </th>
+                                    <th class="mobiledisplaynone mobiledisplaynone-landscape" scope="col"> <div class="slds-truncate2" title="Active">{!$Label.c.CreateCustomer_Active}</div> </th>
+                                </tr>
+                            </thead>
+
+                            <tbody>
+                                <aura:iteration items="{!v.Instance.adjustmentList}" var="adjst">
+                                    <tr class="slds-hint-parent">
+                                        <td class="greyheadlabel">
+                                            <div class="slds-truncate1">
+                                                <lightning:button onclick="{!c.deleteTrans}"  name="{!adjst.Id}" class="neutralC">
+                                                    <a title="Delete" >
+                                                        <lightning:icon iconName="action:delete" size="xx-small"></lightning:icon>
+                                                        <!--img src="/resource/SCM/SCM/Images/slds_delete.png" class="adjust-class7" /-->
+                                                    </a>
+                                                </lightning:button>
+                                                <lightning:button onclick="{!c.EditTransaction}"  name="{!adjst.Id}" class="neutralC">
+                                                    <a title="Edit" >
+                                                        <lightning:icon iconName="action:edit" size="xx-small"></lightning:icon>
+                                                        <!--img src="/resource/SCM/SCM/Images/slds_edit.png" class="adjust-class7" /-->
+                                                    </a>
+                                                </lightning:button>
+                                            </div>
+                                        </td>
+                                        <td class="greyheadlabel">
+                                            <div class="slds-truncate1">
+                                                <a href="{!'/'+adjst.Id}" target="_blank">
+                                                    <lightning:formattedText value="{!adjst.Name}"/>
+                                                </a>
+                                            </div>
+                                        </td>
+                                        <td >
+                                            <div class="slds-truncate1"> {!adjst.Transaction_Date__c}</div>
+                                        </td>
+                                        <td class="greyheadlabel mobiledisplaynone mobiledisplaynone-landscape">
+                                            <div class="slds-truncate1"> {!adjst.Accounting_Period__r.Name} </div>
+                                        </td>
+                                        <td class="greyheadlabel mobiledisplaynone mobiledisplaynone-landscape">
+                                            <div class="slds-truncate1"> {!adjst.Finance_Category_Type__c} </div>
+                                        </td>
+                                        <td class="greyheadlabel mobiledisplaynone mobiledisplaynone-landscape">
+                                            <div class="slds-truncate1"> {!adjst.Amount__c} </div>
+                                        </td>
+                                        <td class="greyheadlabel mobiledisplaynone mobiledisplaynone-landscape">
+                                            <div class="slds-truncate1"> {!adjst.Transaction_Status__c} </div>
+                                        </td>
+                                        <td class="greyheadlabel mobiledisplaynone mobiledisplaynone-landscape">
+                                                <aura:if isTrue="{!adjst.Active__c}">
+                                                    <span class="slds-badge slds-theme_success">{!adjst.Active__c}</span>
+                                                        <aura:set attribute="else">
+                                                            <span class="slds-badge slds-theme_error">{!adjst.Active__c}</span>
+                                                        </aura:set>
+                                                </aura:if>
+                                        </td>
+                                    </tr>
+                                </aura:iteration>
+                            </tbody>
+                        </table>
+                        <aura:renderIf isTrue="{!v.Instance.adjustmentList.length==0}">
+                            <div class="slds-notify_container slds-is-relative">
+                                <div class="slds-notify slds-notify_toast slds-theme_alert-texture slds-theme_warning adjust-class8" role="alert" >
+                                    <span class="slds-assistive-text">{!$Label.c.warning_New}</span>
+                                    <lightning:icon iconName="utility:warning" size="small" alternativeText="{!$Label.c.warning_New}" class="slds-m-right--small"/>
+                                    <div class="slds-notify__content adjust-class9">
+                                        <h2 class="slds-text-heading_small adjust-class10">{!$Label.c.No_Transaction_AdjustmentEntries}</h2>
+                                    </div>
+                                </div>
+                            </div>
+                        </aura:renderIf>
+                        <div class="slds-docked-form-footer">
+                            <aura:if isTrue="{!v.Instance.adjustmentList.length > 0}">
+                                <div class="slds-col slds-size_1-of-1 slds-medium-size_2-of-12 slds-large-size_2-of-12">
+                                    <div class="slds-grid" >
+                                        <div class="slds-col adjust-class13">
+                                            <strong>{!$Label.c.Acc_Recev_Show}</strong>
+                                        </div>
+                                        <div class="slds-col adjust-class14 slds-p-left_small">
+                                            <lightning:select class="slds-show_inline-block"  name="select1"  value="{!v.show}" onchange="{!c.setShow}">
+                                                <option value="10">10</option>
+                                                <option value="25">25</option>
+                                                <option value="50">50</option>
+                                            </lightning:select>
+                                        </div>
+                                    </div>
+                                </div>
+                            </aura:if>
+                            <aura:if isTrue="{!v.Instance.adjustmentList.length  > 0}">
+
+                                <div class="slds-col slds-size_1-of-1 slds-medium-size_3-of-12 slds-large-size_3-of-12 slds-p-top_x-small">
+                                    <strong> {!$Label.c.Acc_Recev_Showing}&nbsp;<span class="text-lightblue">{!v.startCount}-{!v.endCount}</span>&nbsp;{!$Label.c.Acc_Recev_of_total}&nbsp;<span class="text-lightblue">{!v.recSize}</span>&nbsp;{!$Label.c.Acc_Recev_Records}</strong>
+                                </div>
+
+                            </aura:if>
+
+                            <aura:if isTrue="{!v.Instance.adjustmentList.length  > 0}">
+                                <div class="slds-col slds-size_1-of-1 slds-medium-size_4-of-12 slds-large-size_4-of-12">
+                                    <div class="epr_Mark7">
+                                        <nav aria-label="Page navigation example">
+                                            <ul class="pagination adjust-class17">
+                                                <li>
+                                                    <a class="{!if(1 >= v.startCount,'adjust-class18','adjust-class19')}"  onclick="{!c.PreviousFirst}"> &lt;&lt; </a>
+                                                </li>
+                                                <li>
+                                                    <a class="{!if(1 >= v.startCount,'adjust-class18','adjust-class19')}"  onclick="{!c.Previous}"> {!$Label.c.Previous}</a>
+                                                </li>
+
+                                                <li >
+                                                    <a class="{!if(v.endCount == v.recSize,'adjust-class18','adjust-class19')}" onclick="{!c.Next}">{!$Label.c.Next_UsersShiftMatch} </a>
+                                                </li>
+                                                <li>
+                                                    <a class="{!if(v.endCount == v.recSize,'adjust-class18','adjust-class19')}" onclick="{!c.NextLast}">&gt;&gt; </a>
+                                                </li>
+                                            </ul>
+                                        </nav>
+                                    </div>
+                                </div>
+
+                            </aura:if>
+                            <aura:if isTrue="{!v.Instance.adjustmentList.length  > 0}">
+                                <div class="slds-col slds-size_1-of-1 slds-medium-size_2-of-12 slds-large-size_2-of-12" >
+                                    <div class="slds-grid">
+                                        <div class="slds-col adjust-class20">
+                                            <span class=""><strong>Page</strong></span>
+                                        </div>
+                                        <div class="slds-col">
+                                            <lightning:input type="number" variant="label-hidden"  aura:id="ik" value="{!v.PageNum}" oncommit="{!c.OfsetChange}" class="width100p"/>
+                                        </div>
+                                        <div class="slds-col adjust-class20">
+                                            <span class=""><strong><span class="text-lightblue"> of {!v.PNS.length}</span></strong></span>
+                                        </div>
+                                    </div>
+
+                                </div>
+
+                            </aura:if>
+
+                        </div>
+
+                    </div>
+                </div>
+            </div>
+        </aura:if>
+        <aura:if isTrue="{!v.Tab == 'Tab2'}">
+            <div id="content-path-2"  role="tabpanel" aria-labelledby="tab-path-1">
+                <div class="slds-p-around_small" >
+                    <div class="slds-container">
+                        <div class="slds-grid slds-wrap slds-m-bottom--small">
+                            <div class="slds-col slds-size_1-of-1 slds-medium-size_3-of-12 slds-large-size_3-of-12 slds-p-top--xx-small slds-p-bottom_small slds-p-right_small">
+                                <div class="slds-form-element">
+                                    <div class="slds-form-element__control slds-input-has-icon slds-input-has-icon--right">
+
+                                        <lightning:input label="{!$Label.c.Transaction_Date}" type="Date" value="{!v.Instance.AdjwrapperList.Trans.Transaction_Date__c}" Class="slds-input"  />
+                                    </div>
+                                </div>
+                            </div>
+
+                            <div class="slds-col slds-size_1-of-1 slds-medium-size_3-of-12 slds-large-size_3-of-12 slds-p-top--xx-small slds-p-bottom_small slds-p-right_small ">
+                                <div class="slds-form-element">
+                                    <div class="slds-form-element__control slds-input-has-icon slds-input-has-icon--right">
+                                        <lightning:input type="text" label="{!$Label.c.Total_Debit}" disabled="true" value="{!v.TotalDebit}" Class="slds-input"  />
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="slds-col slds-size_1-of-1 slds-medium-size_3-of-12 slds-large-size_3-of-12 slds-p-top--xx-small slds-p-bottom_small slds-p-right_small ">
+                                <div class="slds-form-element">
+                                    <div class="slds-form-element__control slds-input-has-icon slds-input-has-icon--right">
+                                        <lightning:input label="{!$Label.c.Total_Credit}" disabled="true" type="text" value="{!v.TotalCredit}" Class="slds-input"  />
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="slds-col slds-size_1-of-1 slds-medium-size_3-of-12 slds-large-size_3-of-12 slds-p-top--xx-small slds-p-bottom_small slds-p-right_smal">
+                                <aura:if isTrue="{!v.isMultiCurrency}">
+                                    <div class="slds-col slds-form-element">
+                                        <div class="slds-form-element__control slds-input-has-icon slds-input-has-icon--right">
+                                            <lightning:select  aura:id="stStatus" value="{!v.Instance.AdjwrapperList.Trans.CurrencyIsoCode}" label="{!$Label.c.Currency}">
+                                                <aura:iteration items="{!v.currencyList}" var="option">
+                                                    <option text="{!option.label}" value="{!option.value}" selected="{!equals(v.Instance.AdjwrapperList.Trans.CurrencyIsoCode, option.value)}"/>
+                                                </aura:iteration>
+                                            </lightning:select>
+                                        </div>
+                                    </div>
+                                </aura:if>
+                            </div>
+                        </div>
+
+
+                        <table class="slds-table slds-table--bordered slds-table--cell-buffer adjust-class21">
+                            <thead>
+                                <tr class="slds-text-title--caps">
+                                    <th scope="col">
+                                        <div class="slds-truncate2" title="Customer/Vendor">{!$Label.c.Adjust_Entries_Customer_Vendor}</div>
+
+                                    </th>
+                                    <th scope="col">
+                                        <div class="slds-truncate2" title="Chart of Accounts">{!$Label.c.Chart_of_Accounts}</div>
+
+                                    </th>
+                                    <th scope="col">
+                                        <div class="slds-truncate2" title="Summary">{!$Label.c.Summary}</div>
+
+                                    </th>
+                                    <th scope="col">
+                                        <div class="slds-truncate2" title="Debit">{!$Label.c.Acc_Recev_Debit}</div>
+
+                                    </th>
+                                    <th scope="col">
+                                        <div class="slds-truncate2" title="Credit">{!$Label.c.Acc_Recev_Credit}</div>
+
+                                    </th>
+                                    <th>
+
+                                        <button class="slds-button slds-button--neutral width70"  onclick="{!c.addDebit}" id="addbtnDebit" >
+                                            <i aria-hidden="true" class="fa fa-plus"></i>&nbsp;{!$Label.c.Acc_Recev_Debit}
+                                        </button>
+                                    </th>
+                                    <th>
+
+                                        <button class="slds-button slds-button--neutral width70"  onclick="{!c.addCredit}" id="addbtnCredit" >
+                                            <i aria-hidden="true" class="fa fa-plus"></i>&nbsp;{!$Label.c.Acc_Recev_Credit}
+                                        </button>
+
+                                    </th>
+                                </tr>
+                            </thead>
+
+                            <aura:iteration items="{!v.Instance.adjEntries.FGLEs}" var="FGLE" indexVar="i" >
+                                <tbody>
+
+                                    <tr class="slds-hint-parent">
+                                        <td class="greyheadlabel">
+                                            <div class="slds-truncate1" id="{!i}" onclick="{!c.fecthCOA}">
+                                                <c:CustomInputLookUp objectAPIName="Account" IconName="standard:drafts" selectedRecordId="{!FGLE.GEntries.CustomerVendor__c}"/>
+                                            </div>
+                                        </td>
+                                        <td class="greyheadlabel">
+                                            <div class="slds-truncate1">
+                                                <c:CustomInputLookUp objectAPIName="Chart_of_Accounts__c" IconName="standard:drafts" selectedRecordId="{!FGLE.GEntries.Chart_of_Account__c}" qry=" AND Direct_Posting__c = true"/>
+                                            </div>
+                                        </td>
+                                        <td class="greyheadlabel">
+                                            <div class="slds-truncate1 marginmaq">
+                                                <lightning:textarea class="field" value="{!FGLE.GEntries.Entry_Description__c}" />
+                                            </div>
+                                        </td>
+                                        <td class="greyheadlabel">
+                                            <div class="slds-truncate1 marginmaq">
+                                                <aura:if isTrue="{!FGLE.GEntries.General_Ledger_Entry_Type__c=='Debit'}">
+                                                    <lightning:input type="number"  value="{!FGLE.GEntries.Debit_Entry__c}" id="debit" styleClass="slds-input" onchange="{!c.updateDebitCredit}" />
+                                                </aura:if>
+                                                <aura:if isTrue="{!FGLE.GEntries.General_Ledger_Entry_Type__c!='Debit'}">
+
+                                                    <lightning:input disabled="true" type="Number" value="{!FGLE.GEntries.Debit_Entry__c}" id="dummyDebit"  Class="sldd-input"  />
+
+                                                </aura:if>
+                                            </div>
+                                        </td>
+                                        <td class="greyheadlabel">
+                                            <div class="slds-truncate1 marginmaq">
+                                                <aura:if isTrue="{!FGLE.GEntries.General_Ledger_Entry_Type__c=='Credit'}">
+                                                    <lightning:input type="number"  value="{!FGLE.GEntries.Credit_Entry__c}" styleClass="sldd-input" onchange="{!c.updateDebitCredit}" />
+                                                </aura:if>
+                                                <aura:if isTrue="{!FGLE.GEntries.General_Ledger_Entry_Type__c!='Credit'}">
+                                                    <lightning:input disabled="true" type="Number" id="dummycredit" value="{!FGLE.GEntries.Credit_Entry__c}" styleClass="sldd-input"  />
+                                                </aura:if>
+                                            </div>
+                                        </td>
+
+                                        <td class="greyheadlabel">
+                                            <div class="slds-truncate1">
+                                                <span class="adjust-class22">
+                                                    <a  onclick="{!c.deleteEntires}" id="{!i}">
+                                                        <lightning:icon iconName="action:delete" size="xx-small"></lightning:icon>
+                                                        <!--img src="/resource/SCM/SCM/Images/slds_delete.png" class="adjust-class7" /-->
+                                                    </a>
+                                                </span>
+                                            </div>
+                                        </td>
+                                        <td>
+                                            &nbsp;
+                                        </td>
+                                    </tr>
+
+                                </tbody>
+                            </aura:iteration>
+                        </table>
+                        <div class="slds-docked-form-footer" >
+                            <aura:if isTrue="{!v.showsave}">
+                                <lightning:button label="{!$Label.c.Back}" onclick="{!c.showEntreis}" />
+
+                                <lightning:button variant="brand" label="{!$Label.c.Save_and_Close}" title="Save and Close" onclick="{!c.save}"/>
+                                <lightning:button variant="brand" label="{!$Label.c.Save_and_New}" title="Save and New" onclick="{!c.save}"/>
+
+                                <lightning:button variant="neutral" label="{!$Label.c.Refresh_Outbound_logistics}" title="Refresh" onclick="{!c.clear}"/>
+                            </aura:if>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </aura:if>
+        <aura:if isTrue="{!v.showPOPUp}">
+            <section role="dialog" tabindex="-2" aria-labelledby="modal-heading-02" aria-modal="true" aria-describedby="modal-content-id-1" class="slds-modal slds-fade-in-open adjust-class24">
+                <div class="slds-modal__container">
+                    <div class="slds-modal__content slds-p-around_large" id="modal-content-id-1">
+                        <label class="slds-radio">
+                            <span class="adjust-class25">{!$Label.c.Are_you_sure_you_want_to_delete}</span>
+                        </label>
+                    </div>
+                    <footer class="slds-modal__footer adjust-class26">
+                        <button type="button" class="slds-button slds-button--brand" data-dismiss="modal" data-record="delete" value="Yes"  aura:id="yesId" onclick="{!c.DeleteTransaction}">{!$Label.c.Yes_UserAvailabilities}</button>
+                        <button type="button" value="No" class="slds-button slds-button--neutral" data-record="NO"  aura:id="noId" onclick="{!c.CancelDelete}">{!$Label.c.No}</button>
+
+                    </footer>
+                </div>
+            </section>
+        </aura:if>
+        <aura:if isTrue="{!v.showEditPopup}">
+            <section role="dialog" tabindex="-1" aria-labelledby="modal-heading-01" aria-modal="true" aria-describedby="modal-content-id-1" class="slds-modal slds-fade-in-open adjust-class27">
+                <div class="slds-modal__container adjust-class28">
+                    <div class="slds-modal__content slds-p-around_medium">
+                        <div class="epr_Mark7 adjust-class29">
+                            <div class="row slds-p-top--xx-small">
+                                <div class="col-md-4 slds-p-top--xx-small ">
+                                    <div class="slds-form-element">
+                                        <div class="slds-form-element__control slds-input-has-icon slds-input-has-icon--right">
+                                            <lightning:input label="{!$Label.c.Transaction_Date}" type="Date" value="{!v.Instance.editTrans.Transaction_Date__c}" Class="slds-input"  />
+                                        </div>
+                                    </div>
+                                </div>
+
+                                <div class="col-md-4 slds-p-top--xx-small ">
+                                    <div class="slds-form-element">
+                                        <div class="slds-form-element__control slds-input-has-icon slds-input-has-icon--right">
+                                            <lightning:input type="text" label="{!$Label.c.Total_Debit}" disabled="true" value="{!v.editTotalDebit}" Class="slds-input"  />
+                                        </div>
+                                    </div>
+                                </div>
+                                <div class="col-md-4 slds-p-top--xx-small ">
+                                    <div class="slds-form-element">
+                                        <div class="slds-form-element__control slds-input-has-icon slds-input-has-icon--right">
+                                            <lightning:input label="{!$Label.c.Total_Credit}" disabled="true" type="text" value="{!v.editTotalCredit}" Class="slds-input"  />
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="slds-modal__content slds-p-around_medium">
+                        <table class="slds-table slds-table--bordered slds-table--cell-buffer">
+                            <thead>
+                                <tr class="slds-text-title--caps">
+                                    <th scope="col">
+                                        <div class="slds-truncate2" title="Customer/Vendor">{!$Label.c.Adjust_Entries_Customer_Vendor}</div>
+                                    </th>
+                                    <th scope="col">
+                                        <div class="slds-truncate2" title="Chart of Accounts">{!$Label.c.Chart_of_Accounts}</div>
+                                    </th>
+                                    
+                                    <th scope="col">
+                                        <div class="slds-truncate2" title="Debit">{!$Label.c.Acc_Recev_Debit}</div>
+                                    </th>
+                                    <th scope="col">
+                                        <div class="slds-truncate2" title="Credit">{!$Label.c.Acc_Recev_Credit}</div>
+                                    </th>
+                                    <th scope="col">
+                                        <div class="slds-truncate2" title="Summary">{!$Label.c.Summary}</div>
+                                    </th>
+                                </tr>
+                            </thead>
+
+                            <aura:iteration items="{!v.Instance.editAdjustments}" var="FGLE" indexVar="i" >
+                                <tbody>
+                                    <tr class="slds-hint-parent">
+                                        <td class="greyheadlabel">
+                                            <div class="slds-truncate1" id="{!i}" onclick="{!c.fecthEditCOA}">
+                                                <c:CustomInputLookUp objectAPIName="Account" IconName="standard:drafts" selectedRecordId="{!FGLE.CustomerVendor__c}"/>
+                                            </div>
+                                        </td>
+                                        <td class="greyheadlabel">
+                                            <div class="slds-truncate1">
+                                                <c:CustomInputLookUp objectAPIName="Chart_of_Accounts__c" IconName="standard:drafts" selectedRecordId="{!FGLE.Chart_of_Account__c}"/>
+                                            </div>
+                                        </td>
+                                        
+                                        <td class="greyheadlabel">
+                                            <div class="slds-truncate1">
+                                                <aura:if isTrue="{!FGLE.General_Ledger_Entry_Type__c=='Debit'}">
+                                                    <lightning:input type="number"  value="{!FGLE.Debit_Entry__c}" variant="label-hidden" id="debit" styleClass="slds-input" onchange="{!c.updateEditDebitCredit}" />
+                                                </aura:if>
+                                                <aura:if isTrue="{!FGLE.General_Ledger_Entry_Type__c!='Debit'}">
+
+                                                    <lightning:input disabled="true" type="Number" value="{!FGLE.Debit_Entry__c}" variant="label-hidden" id="dummyDebit"  Class="sldd-input"  />
+
+                                                </aura:if>
+                                            </div>
+                                        </td>
+                                        <td class="greyheadlabel">
+                                            <div class="slds-truncate1">
+                                                <aura:if isTrue="{!FGLE.General_Ledger_Entry_Type__c=='Credit'}">
+                                                    <lightning:input type="number"  value="{!FGLE.Credit_Entry__c}" variant="label-hidden" styleClass="slds-input" onchange="{!c.updateEditDebitCredit}" />
+                                                </aura:if>
+                                                <aura:if isTrue="{!FGLE.General_Ledger_Entry_Type__c!='Credit'}">
+                                                    <lightning:input disabled="true" type="Number" id="dummycredit"  variant="label-hidden" value="{!FGLE.Credit_Entry__c}" styleClass="sldd-input"  />
+                                                </aura:if>
+                                            </div>
+                                        </td>
+
+                                        <td  class="greyheadlabel">
+                                            <div class="slds-truncate1">
+                                                <lightning:inputRichText   class="fieldmaq" value="{!FGLE.Entry_Description__c}" 
+
+    disabledCategories="FORMAT_FONT, FORMAT_TEXT, FORMAT_LISTS, ALIGN_TEXT, INSERT_CONTENT"
+    placeholder="Enter description"
+                                                />
+                                                 <!-- <lightning:textarea class="fieldmaq" value="{!v.summary}" />  -->
+                                            </div>
+                                        </td>
+                                    </tr>
+
+                                </tbody>
+                            </aura:iteration> 	</table>
+                    </div>
+                    <footer class="slds-modal__footer adjust-class26">
+                        <lightning:button variant="brand" label="{!$Label.c.ContractConsole_Save}" title="Save" onclick="{!c.saveEditTrans}"/>
+                        <lightning:button variant="neutral" label="{!$Label.c.Cancel_ManageLeave}" title="Cancel" onclick="{!c.cancelEdit}"/>
+                    </footer>
+
+                </div>
+
+
+            </section>
+
+        </aura:if>
+
+    </div>
+
+
+</aura:component>

@@ -1,0 +1,300 @@
+<aura:component Controller="ExpenseSheetLC1" implements="force:appHostable,flexipage:availableForAllPageTypes,flexipage:availableForRecordHome,force:hasRecordId,forceCommunity:availableForAllPageTypes,force:lightningQuickAction" access="global" >
+    <!--ltng:require styles="/resource/FinanceResource/PickPackShipResource/assets/styles/font-awesome.css" /> 
+    <ltng:require styles="/resource/CMP_CSS/FinanceResource/CSS/ExpenseLineItem.css"/-->
+    
+    <ltng:require styles="{!join(',',$Resource.FinanceResource + '/CMP_CSS/FinanceResource/CSS/ExpenseLineItem.css')}"/>
+    <ltng:require styles="{!join(',',$Resource.FinanceResource + '/PickPackShipResource/assets/styles/font-awesome.css')}"/>
+    
+    <aura:handler name="init" value="{!this}" action="{!c.doInit}" />
+    <aura:attribute name = "isExpUpdate" type="boolean" default="false"/>
+    <aura:attribute name = "SplitExpensePopup" type="boolean" default="false"/>
+    <aura:attribute name="expenseWrap1" type="object"/>
+    <aura:attribute name="recordId" type="String" />
+    <aura:attribute name="expenseReciept" type="Attachment[]" />
+    <aura:attribute name = "displayCategory" type = "boolean" default = "false"/>
+    <aura:attribute name="Aname" type="String" />
+    <aura:attribute name="exceptionError" type="String"/>
+    <aura:attribute name="parentId" type="Id" />
+    <aura:attribute name="FileList" type="object[]"/>
+    <aura:attribute name="isSetCategory" type="boolean" default="false"/>
+    <aura:attribute name="AttachId" type="Object[]" />
+    <aura:attribute name="AddExpenseFLSCheck" type="Map" default="{'sObjectType' : 'AddExpenseFLSCheck'}"/>
+    <aura:registerEvent name="IndexingEvent" type="c:IndexingEvent"/> 
+    <aura:attribute name="splitExpense" type="Object"/>
+    <aura:attribute name="expli" access="global" type="List" default="[default=	{'sobjectType' : 'Expense_Line_Item__c'}]"/>
+    <aura:attribute name="splittedExpLine" type="Object[]" default="[default=	{'sobjectType' : 'Expense_Line_Item__c'}]"/>
+    <aura:attribute name="eLineItem" access="global" type="Map" default="{'sobjectType' : 'Expense_Line_Item__c'}" />
+    <aura:attribute name="expenseComp" type="Object" access="global" />
+    <aura:attribute name="Expense" type="Map" default="{ 'sobjectType': 'Expense__c',
+                                                                    'Employees__c': '',
+                                                                    'Status__c': '',
+                                                                    'Approver__c': ''
+                                                                    }" />
+    <aura:attribute name="index" type="Integer"/>
+    <aura:attribute name="listControllingValues" type="list" default="[]" description="to store controller field values"/>
+    <aura:attribute name="listDependingValues" type="list" default="['--- None ---']" description="to store dependent field values"/>
+    <aura:attribute name="depnedentFieldMap" type="map" description="map to store dependent values with controlling value"/>
+    <aura:attribute name="bDisabledDependentFld" type="boolean" default="true"/> 
+    
+    <aura:attribute name="objDetail" type="contact" default="{'sobjectType' : 'Expense_Line_Item__c'}"/>
+    <aura:attribute name="controllingFieldAPI" type="string" default="Expense_Category__c" description="store field API name of Controller field"/>
+    <aura:attribute name="dependingFieldAPI" type="string" default="Expense_Type__c" description="store field API name of dependent field"/>
+    <aura:attribute name="aItem" type="map" default="{Name:'',Date__c:'',Expensed_Submitted__c:'0.00',VAT_Amount__c:'0',Claimed_Amount__c:'0.00','Description__c':'','Attachments':[]}"/>
+    
+    <aura:attribute name="ExpenseCategoryOptions" type="List"/>
+    <aura:attribute name="ExpenseTypeOptions" type="List"/>
+    
+    <span class="span-width35">
+        <lightning:spinner variant="brand" size="large" alternativeText="Please wait while loading..." aura:id="mainSpin" class="mainSpinClass slds-hide"/>
+    </span>
+    <tr class="slds-hint-parent">
+        
+        <td align="left" class="vertical-align-top slds-p-top_small" >
+            <div class="slds-p-left_small">
+                <a onclick="{!c.deleteExpliWp}">
+                    <img src="/resource/SLDS0121/assets/icons/action/delete_60_red.png" height="18" width="18" />
+                </a>
+                <aura:if isTrue="{!and(v.aItem.ExpLI.Expense_Type__c =='Split', v.aItem.ExpLI.Id != null)}">
+                    &nbsp;<i class="fa fa-cogs createbill-class3" onclick="{!c.openPopup}" data-record="{!v.aItem.ExpLI.Id}" title="Split Expense"/>   
+                </aura:if>
+            </div>
+            
+        </td>
+        <!--<aura:renderIf isTrue="{!v.isExpUpdate}"> 
+            <td valign="top" class="vertical-align-top slds-p-top_small"  data-label="Name">
+                <lightning:input type="checkbox" checked="{!v.aItem.ExpLI.Split_Total__c}" name="input2"/>
+            </td>
+        </aura:renderIf>-->
+      <!--  <aura:if isTrue="{!v.AddExpenseFLSCheck.nameAccess}">-->
+        <td valign="top" class="vertical-align-top slds-p-top_small"  data-label="Name">
+            <lightning:input type="text" value="{!v.aItem.ExpLI.Name}" variant="label-hidden"   class="display-lable" placeholder="Name"/> 
+        </td>
+       <!-- </aura:if>-->
+        <aura:if isTrue="{!v.AddExpenseFLSCheck.CategoryAccess}">
+        <td valign="top" class="vertical-align-top slds-p-top_small"  data-label="Expense Category">
+            <div class="slds-form-element">
+                <!--
+                <lightning:select name="controllerFld"
+                                  value="{!v.aItem.ExpLI.Expense_Category__c}"
+                                  onchange="{!c.onControllerFieldChange}">
+                    <aura:iteration items="{!v.listControllingValues}" var="val">
+                        <option value="{!val}">{!val}</option>
+                    </aura:iteration>
+                </lightning:select>-->
+                <lightning:select aura:id="ExpenseCategory" value="{!v.aItem.ExpLI.Expense_Category__c}" variant="label-hidden" class="display-lable">
+                    <aura:iteration items="{!v.ExpenseCategoryOptions}" var="option">
+                        <option text="{!option.label}" value="{!option.value}" selected="{!equals(v.aItem.ExpLI.Expense_Category__c, option.value)}"/>
+                    </aura:iteration>
+                </lightning:select>
+            </div>
+            
+        </td>
+        </aura:if>
+        <aura:if isTrue="{!v.AddExpenseFLSCheck.TypeAccess}">
+        <td valign="top" class="vertical-align-top slds-p-top_small" data-label="Expense Type">
+            
+            <!--<lightning:select name="dependentFld"
+                          value="{!v.aItem.ExpLI.Expense_Type__c }"
+                          disabled="{!v.bDisabledDependentFld}">
+            <aura:iteration items="{!v.listDependingValues}" var="val">
+                <option value="{!val}">{!val}</option>
+            </aura:iteration>
+        </lightning:select>-->
+            <lightning:select aura:id="ExpenseType" value="{!v.aItem.ExpLI.Expense_Type__c }" variant="label-hidden" class="display-lable" onchange="{!c.addLineItem}">
+                <aura:iteration items="{!v.ExpenseTypeOptions}" var="option">
+                    <option text="{!option.label}" value="{!option.value}" selected="{!equals(v.aItem.ExpLI.Expense_Type__c, option.value)}" />
+                </aura:iteration>
+            </lightning:select>
+            
+        </td>
+        </aura:if>
+        <td valign="top" class="vertical-align-top slds-p-top_small"  data-label="Expense Date">
+			<lightning:input type="date" variant="label-hidden"  class="display-lable" value="{!v.aItem.ExpLI.Expense_Date__c}" placeholder="Expense Date"/>
+        </td>
+        <td valign="top" class="vertical-align-top slds-p-top_small"  data-label="Amount Submitted">
+            <lightning:input type="number" variant="label-hidden"  class="display-lable" value="{!v.aItem.ExpLI.Expensed_Submitted__c}" aura:id="SubmittedAmount" step="any" onchange="{!c.updateTotalAmount}" placeholder="Sub Total"/> 
+        </td>
+        <td valign="top" class="vertical-align-top slds-p-top_small"  data-label="VAT Amount">
+            <lightning:input type="number" variant="label-hidden"  class="display-lable" value="{!v.aItem.ExpLI.VAT_Amount__c}" step="any" onchange="{!c.updateTotalAmount}" placeholder="Tax"/> 
+        </td>
+        <aura:if isTrue="{!v.AddExpenseFLSCheck.caAccess}">
+        <td valign="top" class="vertical-align-top slds-p-top_small"  data-label="Claimed Amount">
+            <lightning:input type="number" variant="label-hidden"  class="display-lable" value="{!v.aItem.ExpLI.Claimed_Amount__c}" aura:id="ClaimedAmount" step="any" placeholder="Total Amount"/>  
+        </td>
+        </aura:if>
+        <td valign="top" data-label="" class="vertical-align-top">
+            
+            <c:CustomInputLookUp objectAPIName="Chart_of_Accounts__c" IconName="standard:product" selectedRecordId="{!v.aItem.ExpLI.Chart_Of_Account__c}"  />
+           
+        </td>
+        
+       <!-- <td valign="top"  data-label="Receipt" class="vertical-align-top slds-p-top_small">
+            <div class="slds-col" cursor="pointer">
+                <lightning:input cursor="pointer" aura:id="fileik" type="file" files="{!v.FileList}" name="{!v.aItem.ExpLI.Id}" onchange="{!c.onFileUploadedAK}" onfocus="{!c.reRender}" oncomplete="{!c.reRender}" onblur="{!c.reRender}" onmouseover="{!c.reRender}" onmouseout="{!c.reRender}" multiple="true" class="fsize-10"/>
+            </div>
+            <div class="slds-grid">
+                <div class="slds-col slds-truncate3">
+                    &nbsp;
+                    <a href="{!'/'+v.aItem.Attach.Id}" target="_blank" class="fcolor">{!v.aItem.Attach.Name}</a> -->
+                    <!--<lightning:formattedUrl value="{!'/'+v.aItem.Attach.Id}" tooltip="{!v.aItem.Attach.Name}" target="_blank" class="fcolor"/>-->
+             <!--   </div>
+                <div class="slds-col">
+                    <lightning:button onclick="{!c.DeleteRecordAT}"  class="neutralC" name="{!v.aItem.Attach.Name}" title="Attachment">
+                        <a href="javascript:void(0)" title="delete" class="afsize-12">
+                            <i class="fa fa-close ifsize-13" aria-hidden="true"></i>  
+                        </a>
+                    </lightning:button>
+                </div>
+            </div>
+        </td>-->
+        <!-- Below is the old code. Only on draft the file upload option was present. Now both on post and save post the file upload is abled -->
+        <!--Attachment Dispaly-->
+        <aura:renderIf isTrue="{!v.isExpUpdate}"> 
+            <td valign="top"  data-label="Receipt" class="vertical-align-top slds-p-top_small">
+                <aura:renderIf isTrue="{!(v.aItem.ExpLI.Id != undefined)}">
+                    <div class="slds-col" cursor="pointer">
+                        <lightning:input cursor="pointer" aura:id="fileik" type="file" files="{!v.FileList}" name="{!v.aItem.ExpLI.Id}" onchange="{!c.onFileUploadedAK}" onfocus="{!c.reRender}" oncomplete="{!c.reRender}" onblur="{!c.reRender}" onmouseover="{!c.reRender}" onmouseout="{!c.reRender}" multiple="true" class="fsize-10"/>
+                    </div>
+                </aura:renderIf>
+               <!-- <aura:renderIf isTrue="{!(v.aItem.Attach.Id != undefined)}">
+                   aItem.Attach.Id[0]= {!v.aItem.Attach.Id} 
+                    aItem.Attach.Id[1]:{!v.aItem.Attach.Id[1]}
+                    <div class="slds-grid">
+                        <div class="slds-col slds-truncate3">
+                            
+                            &nbsp;
+                            <a href="{!'/'+v.aItem.Attach.Id}" target="_blank" class="fcolor">{!v.aItem.Attach.Name}</a> --> 
+                            <!-- <lightning:formattedUrl value="{!'/'+v.aItem.Attach.Id}" tooltip="{!v.aItem.Attach.Name}" target="_blank" class="fcolor"/> --> 
+                      <!--  </div>
+                        <div class="slds-col">
+                            <lightning:button onclick="{!c.DeleteRecordAT}"  class="neutralC" name="{!v.aItem.Attach.Id}" title="Attachment">
+                                <a href="javascript:void(0)" title="delete" class="afsize-12">
+                                    <i class="fa fa-close ifsize-13" aria-hidden="true"></i>  
+                                </a>
+                            </lightning:button>
+                        </div>
+                    </div>
+                </aura:renderIf>  -->
+                
+<aura:iteration items="{!v.aItem.Attachments}" var="att">
+    <div class="slds-grid slds-p-vertical_x-small">
+        <div class="slds-col slds-truncate">
+            <a href="{!'/servlet/servlet.FileDownload?file='+att.Id}" target="_blank" title="{!att.Name}" class="fcolor">{!att.Name}</a>
+        </div>
+        <div class="slds-col">
+            <lightning:button onclick="{!c.DeleteRecordAT}" class="neutralC" name="{!att.Id}" title="Delete Attachment">
+                <i class="fa fa-close ifsize-13" aria-hidden="true"></i>
+            </lightning:button>
+        </div>
+    </div>
+</aura:iteration>
+
+            </td>
+        </aura:renderIf> 
+        <td valign="top" data-label="" class="vertical-align-top slds-p-top_small">
+            
+                <c:CustomInputLookUp objectAPIName="Account"  IconName="standard:product" selectedRecordId="{!v.aItem.ExpLI.Vendor__c}" qry="AND Account_Type__C = 'Vendor'"/>
+           
+        </td>
+        <!--<td data-label="" class="width150">
+             	<c:CustomInputLookUp objectAPIName="Bill__c" IconName="standard:product_item" selectedRecordId="{!v.aItem.ExpLI.Bill__c}"  aura:id="bill" />
+        </td>
+        <td data-label="">
+            <lightning:input type="checkbox" checked="{!v.aItem.ExpLI.Refund__c}"/> 
+        </td>-->
+        <td valign="top" class="width150 vertical-align-top"  data-label="name" >
+            <lightning:inputRichText disabledCategories="FORMAT_TEXT,FORMAT_FONT,FORMAT_BODY,ALIGN_TEXT,REMOVE_FORMATTING" placeholder="Enter Description..." value="{!v.aItem.ExpLI.Description__c}" />
+            <!--<lightning:input type="text" value="{!v.aItem.ExpLI.Description__c}" variant="label-hidden"   class="display-lable"/> -->
+        </td>
+    </tr>
+    
+    <aura:if isTrue="{!not(empty(v.exceptionError))}">
+        <div class="{!if(and(v.exceptionError != null, v.exceptionError != undefined),'slds-notify_container slds-is-fixed display-err','slds-notify_container slds-is-fixed display-none')}">
+            <div class="slds-notify slds-notify_toast slds-theme_error err-width20" role="status" >
+                <span class="slds-assistive-text">error</span>
+                <span class="slds-icon_container slds-icon-utility-error slds-m-right_small slds-no-flex slds-align-top">
+                    <lightning:icon iconName="utility:error" variant="inverse" size="x-small" alternativeText="Error!" title="Error" />
+                </span>
+                <div class="slds-notify__content">
+                    <h2 class="slds-text-heading_x-small showErr" >{!v.exceptionError}
+                    </h2>
+                </div>
+                <div class="slds-notify__close top-25rem">
+                    <button class="slds-button slds-button_icon slds-button_icon-inverse" title="Close" onclick="{!c.closeError}">
+                        <lightning:icon iconName="utility:close" variant="inverse" size="x-small" alternativeText="Close!" title="Close" />	
+                        <span class="slds-assistive-text">Close</span>
+                    </button>
+                </div>
+            </div>
+        </div>
+    </aura:if>
+    <aura:if isTrue="{!v.SplitExpensePopup}">
+        <section role="dialog" tabindex="-1" class="slds-modal slds-fade-in-open slds-modal_large" aria-labelledby="modal-heading-01" aria-modal="true">
+            <div class="slds-modal__container">
+                <button class="slds-button slds-button_icon slds-modal__close slds-button_icon-inverse" title="Close" onclick="{!v.cancelclick}">
+                    <lightning:icon iconName="utility:close" variant="inverse" size="small" alternativeText="close" title="close" />
+                    
+                    <span class="slds-assistive-text">Close</span>
+                </button>
+                <div class="slds-modal__header">
+                    <h1 id="modal-heading-01" class="slds-modal__title slds-hyphenate">Split Expense Line Item</h1>
+                </div>
+                <div class="slds-modal__content slds-p-around_medium" id="modal-content-id-1" style="height:500px;">
+                    <div class="slds-grid slds-wrap">
+                        <div class="slds-col slds-p-right_small">
+                            <lightning:input type="text" value="{!v.splitExpense.Name}" label="Name" disabled="true"/>&nbsp;
+                        </div>
+                        <div class="slds-col slds-p-right_small">
+                            <lightning:input type="date"  value="{!v.splitExpense.Expense_Date__c}" label="Expense Date" disabled="true"/>&nbsp;
+                        </div>
+                        <div class="slds-col slds-p-right_small">
+                            <lightning:input type="number"  value="{!v.splitExpense.Expensed_Submitted__c}" label="Sub Total" disabled="true"/>&nbsp;
+                        </div>
+                        <div class="slds-col slds-p-right_small">
+                            <lightning:input type="number"  value="{!v.splitExpense.VAT_Amount__c}" label="Tax" disabled="true"/>&nbsp;
+                        </div>
+                        <div class="slds-col slds-p-right_small">
+                            <lightning:input type="number"  value="{!v.splitExpense.Claimed_Amount__c}" label="Total" disabled="true"/>
+                        </div>
+                    </div>
+                    <table>
+                        <thead>
+                            <tr>
+                                <th> <span class="slds-truncate" title="Name">&nbsp; <a onclick="{!c.addSplit}" data-record="Add" data-target="#myModal" class="AddExpense-newClass19" data-toggle="modal" title="Add"> <i class="fa fa-plus AddExpense-newClass20" aria-hidden="true"></i>&nbsp;New</a></span></th>
+                                <th>Amount <span class="cpo-class21">*</span></th>
+                                <th>Chart of Account <span class="cpo-class21">*</span></th>
+                                <th>Description <span class="cpo-class21"></span></th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <aura:iteration items="{!v.splittedExpLine}" var="exm" indexVar="in">
+                        	<tr>
+                            	<td>
+                                    <a onclick="{!c.deleteSplitExpense}" data-record="{!exm.Id}">
+                                        <img src="/resource/SLDS0121/assets/icons/action/delete_60_red.png" height="18" width="18" />
+                                    </a>&nbsp;&nbsp;&nbsp;&nbsp;{!in+1}
+                                </td>
+                                <td><lightning:input type="number"  value="{!exm.Claimed_Amount__c}" placeholder="Amount" /></td>
+                                <td>
+                                    
+                                  	  <c:CustomInputLookUp objectAPIName="Chart_of_Accounts__c" IconName="standard:product" selectedRecordId="{!exm.Chart_Of_Account__c}"  /> 
+                                	
+                                </td>
+                                <td><lightning:inputRichText disabledCategories="FORMAT_TEXT,FORMAT_FONT,FORMAT_BODY,ALIGN_TEXT,REMOVE_FORMATTING" placeholder="Enter Description..." value="{!exm.Description__c}" /></td>
+                            </tr>
+                            </aura:iteration>
+                        </tbody>
+                    </table>
+                </div>
+                
+                <div class="slds-modal__footer createbill-class10">
+                    <button class="slds-button slds-button_neutral" aria-label="Cancel" onclick="{!c.CancelCalled}">Cancel</button>
+                    <button class="slds-button slds-button_brand" onclick="{!c.saveRecords}">Save</button>
+                </div>
+            </div>
+        </section>
+        <div class="slds-backdrop slds-backdrop_open" role="presentation"></div>
+        
+    </aura:if>
+    
+</aura:component>

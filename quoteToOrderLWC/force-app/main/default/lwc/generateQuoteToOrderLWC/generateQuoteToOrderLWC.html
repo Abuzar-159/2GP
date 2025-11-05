@@ -1,0 +1,384 @@
+<template>
+    <template if:true={orderAlreadyCreated}>
+
+        <section role="dialog" tabindex="-1" aria-modal="true" aria-labelledby="delModalHeading"
+            aria-describedby="delModalBody" class="slds-modal slds-modal_xx-small slds-fade-in-open">
+            <div class="slds-modal__container width30">
+                <div class="slds-modal__content slds-p-around_small" id="delModalBody">
+                    <div class="row justify-content-center p15" style="text-align: center;">
+                        <p>{orderAlreadyCreatedMessage}</p>
+                        <br /><br />
+                    </div>
+                    <div class="balian" style="text-align: center;">
+                        <lightning-button label="Cancel" variant="neutral" onclick={handleCancel}></lightning-button>
+                    </div>
+                </div>
+            </div>
+        </section>
+        <div class="slds-backdrop slds-backdrop_open"></div>
+        <!-- <div class="slds-modal delModal slds-fade-in-open">
+             Modal content for order already created 
+        </div>
+        <div class="slds-backdrop delModalBackdrop slds-backdrop_open"></div> -->
+    </template>
+
+    <template if:false={orderAlreadyCreated}>
+
+        <div class="slds-page-header" id="myHeader">
+            <div class="slds-grid">
+                <div class="slds-col slds-has-flexi-truncate">
+                    <div class="slds-media slds-no-space slds-grow">
+                        <div class="slds-media__figure">
+                            <lightning-icon icon-name="standard:orders" alternative-text={orderLabel} title="Order">
+                            </lightning-icon>
+                        </div>
+                        <div class="slds-media__body">
+                            <p class="slds-text-title_caps slds-line-height_reset">
+                                {quoteLookupLabel} {quoteName}
+                            </p>
+                            <h1 class="slds-page-header__title slds-m-right_small slds-align-middle">
+                                {convertToOrderLabel}
+                            </h1>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="slds-page-header">
+            <!-- <h1>{quoteName}</h1> -->
+            <p class="slds-text-color_error">{errorMsg}</p>
+            <!-- Render quote/order info + form -->
+        </div>
+        <!-- lookups start from here  -->
+        <div class="slds-card slds-card-extra">
+
+            <div class="slds-grid slds-wrap">
+                <!-- order  -->
+                <div
+                    class="slds-col slds-size_1-of-1 slds-large-size_3-of-12 slds-p-right--small slds-p-left--small slds-p-bottom--small">
+                    <label class="slds-form-element__label">{labelOrderName}</label>
+                    <lightning-input label="Order Name" value={order.Name} placeholder="Order Name..."
+                        data-id="orderName" variant="label-hidden" class="nolble" maxlength="75"
+                        onchange={handleOrderNameChange}>
+                    </lightning-input>
+                </div>
+                <!-- customer  -->
+                <div
+                    class="slds-col slds-size_1-of-1 slds-large-size_3-of-12 slds-p-right--small slds-p-left--small slds-p-bottom--small">
+                    <label class="slds-form-element__label">{labelCustomerLookup}</label>
+
+                    <!-- <c-custom-input-lookup-l-w-c obj-name="Account" data-id="currCustomer"
+                        placeholder="Searcha account..." icon-name="standard:account" required
+                        selected-record-id={order.AccountId} label={labelCustomerLookup}
+                        qry=" AND Account_Type__c= 'Customer'" onrecordselect={handleCustomerSelect}>
+                    </c-custom-input-lookup-l-w-c> -->
+
+                    <c-input-lookup obj-name="Account" data-id="currCustomer" placeholder="Searcha account..."
+                        icon-name="standard:account" required selected-record-id={order.AccountId}
+                        label={labelCustomerLookup} qry=" AND Account_Type__c= 'Customer'"
+                        onrecordselect={handleCustomerSelect}></c-input-lookup>
+                </div>
+                <!-- Contact -->
+                <div class="slds-col slds-size_1-of-1 slds-large-size_3-of-12 slds-p-around_x-small">
+                    <label class="slds-form-element__label">Contact</label>
+                    <c-input-lookup data-id="currContact" obj-name="Contact" lable="contact"
+                        placeholder="Search contact..." icon-name="standard:contact" required
+                        selected-record-id={order.Contact__c} qry={contactQuery}
+                        onrecordselect={handleContactSelect}></c-input-lookup>
+                </div>
+
+                <!-- Profiling Lookup -->
+                <div class="slds-col slds-size_1-of-1 slds-large-size_3-of-12 slds-p-around_x-small">
+                    <label class="slds-form-element__label">{labelOrderProfile}</label>
+                    <c-input-lookup data-id="currProfile" obj-name="Profiling__c" placeholder="Search order profile..."
+                        icon-name="standard:people" required selected-record-id={order.Order_Profile__c}
+                        qry={profileQuery} onrecordselect={handleProfileSelect}></c-input-lookup>
+                </div>
+
+                <!-- Employee Lookup -->
+                <div class="slds-col slds-size_1-of-1 slds-large-size_3-of-12 slds-p-around_x-small">
+                    <label class="slds-form-element__label">{labelEmployee}</label>
+                    <c-input-lookup obj-name="Employees__c" placeholder="Search employee..." icon-name="utility:user"
+                        selected-record-id={order.Employee__c} onrecordselect={handleEmployeeSelect}>
+                    </c-input-lookup>
+                </div>
+
+                <!-- Order Status -->
+                <div class="slds-col slds-size_1-of-1 slds-large-size_3-of-12 slds-p-around_x-small">
+                    <label class="slds-form-element__label">{labelStatus}</label>
+                    <lightning-combobox name="orderStatus" value={order.Status} options={statusOptions}
+                        onchange={handleOrderStatusChange}>
+                    </lightning-combobox>
+                </div>
+                <!-- Order Type Picklist -->
+                <div class="slds-col slds-size_1-of-1 slds-large-size_3-of-12 slds-p-around_x-small">
+                    <lightning-combobox name="ordertype" label={label.QuoToOrd_Order_Type} value={order.Type}
+                        options={orderTypeOptions} placeholder="Select Order Type" onchange={handleOrderTypeChange}>
+                    </lightning-combobox>
+                </div>
+
+
+                <!-- Bill To Address -->
+                <div class="slds-col slds-size_1-of-1 slds-large-size_3-of-12 slds-p-around_x-small">
+                    <label class="slds-form-element__label">{label.Bill_To_Address_LookUp}</label>
+                    <c-input-lookup data-id="billToAdd" obj-name="Address__c" icon-name="standard:address" required
+                        selected-record-id={order.Bill_To_Address__c} qry={billToQuery}
+                        onrecordselect={handleBillToSelect}>
+                    </c-input-lookup>
+                </div>
+
+                <!-- Ship To Address -->
+                <div class="slds-col slds-size_1-of-1 slds-large-size_3-of-12 slds-p-around_x-small">
+                    <label class="slds-form-element__label">{label.Ship_To_Address_LookUp}</label>
+                    <c-input-lookup data-id="shipToAdd" obj-name="Address__c" icon-name="standard:address" required
+                        selected-record-id={order.Ship_To_Address__c} qry={shipToQuery}
+                        onrecordselect={handleShipToSelect}>
+                    </c-input-lookup>
+                </div>
+
+                <!-- Description -->
+                <div class="slds-col slds-size_1-of-1 slds-large-size_3-of-12 slds-p-around_x-small">
+                    <label class="slds-form-element__label">{label.Description}</label>
+                    <lightning-textarea value={order.Description} class="nolble" variant="label-hidden" maxlength="1000"
+                    onchange={handleDescriptionChange}>
+                    </lightning-textarea>
+                </div>
+            </div>
+            <!-- table starts from here -->
+
+            <div>
+                <table class="slds-table slds-table_bordered slds-table_fixed-layout slds-m-top_small">
+                    <thead>
+                        <tr class="slds-text-title_caps">
+                            <th width="5%"></th>
+
+                            <th>
+                                <span class="slds-truncate" title={label.eposProductCode}>
+                                    {label.eposProductCode}
+                                </span>
+                            </th>
+
+                            <th>
+                                <span class="slds-truncate" title={label.product}>
+                                    {label.product}
+                                </span>
+                            </th>
+
+                            <th>
+                                <span class="slds-truncate" title={label.availability}>
+                                    {label.availability}
+                                </span>
+                            </th>
+
+                            <th>
+                                <span class="slds-truncate" title={label.price}>
+                                    {label.price}
+                                </span>
+                            </th>
+
+                            <th>
+                                <span class="slds-truncate" title={label.costCardQuantity}>
+                                    {label.costCardQuantity}
+                                </span>
+                            </th>
+
+                            <th>
+                                <span class="slds-truncate" title={label.discountPlan}>
+                                    {label.discountPlan}
+                                </span>
+                            </th>
+
+                            <th>
+                                <span class="slds-truncate" title={label.discountUnit}>
+                                    {label.discountUnit}
+                                </span>
+                            </th>
+
+                            <th>
+                                <span class="slds-truncate" title={label.tax}>
+                                    {label.tax}
+                                </span>
+                            </th>
+
+                            <th>
+                                <span class="slds-truncate" title={label.net}>
+                                    {label.net}
+                                </span>
+                            </th>
+
+                            <th>
+                                <span class="slds-truncate" title={label.gross}>
+                                    {label.gross}
+                                </span>
+                            </th>
+
+                            <th width="10%">
+                                <span class="slds-truncate" title={label.lineDescription}>
+                                    {label.lineDescription}
+                                </span>
+                            </th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <template if:true={listOfQuoteLine}>
+                            <template for:each={listOfQuoteLine} for:item="qtpro">
+                                <tr key={qtpro.keyId} class="cursor-pointer">
+                                    <td>
+                                        <div>{qtpro.serialNumber}</div>
+                                    </td>
+                                    <td>
+                                        <div class="slds-truncate" title="Product Code">
+                                            {qtpro.qtLine.Product__r.ProductCode}
+                                        </div>
+                                    </td>
+                                    <td>
+                                        <div class="productname slds-truncate" title={qtpro.qtLine.Product__r.Id}>
+                                            {qtpro.qtLine.Product__r.Name}
+                                            <template if:true={qtpro.qtLine.Product__r.Picture__c}>
+                                                &nbsp;<img src={qtpro.qtLine.Product__r.Picture__c} class="pwh40" />
+                                            </template>
+                                        </div>
+                                    </td>
+                                    <td>
+                                        <div>
+                                            <template if:true={qtpro.stock}>
+                                                {qtpro.stock}
+                                            </template>
+                                            <template if:false={qtpro.stock}>
+                                                <template if:true={qtpro.qtLine.Product__r.Allow_Back_Orders__c}>
+                                                    Back Order
+                                                </template>
+                                                <template if:false={qtpro.qtLine.Product__r.Allow_Back_Orders__c}>
+                                                    {qtpro.stock}
+                                                </template>
+                                            </template>
+                                        </div>
+                                    </td>
+                                    <td>
+                                        <lightning-input type="number" formatter="currency"
+                                            value={qtpro.qtLine.List_Price__c} class={qtpro.listPriceErrorClass} data-index={qtpro.serialNumber}
+                                            maxlength="15" onchange={handleUnitPrice}>
+                                        </lightning-input>
+                                    </td>
+                                    <td>
+                                    <lightning-input type="number" value={qtpro.qtLine.Quantity__c}
+                                        class={qtpro.quantityErrorClass} maxlength="15" data-index={qtpro.serialNumber}
+                                        onchange={handleQuantity}>
+                                    </lightning-input>
+                                </td>
+<!-- 
+                                    <template for:each={listOfQuoteLine} for:item="qtpro">
+                                <tr key={qtpro.qtLine.Id}>
+                                    <td>
+                                        <lightning-input type="number" value={qtpro.qtLine.Quantity__c}
+                                            data-id={qtpro.qtLine.Id} onchange={handleQuantity}>
+                                        </lightning-input>
+                                    </td>
+                                </tr>
+                            </template> -->
+
+                            <td>
+                                <lightning-combobox options={qtpro.CurrentDiscounts} value={qtpro.discountPlan}
+                                    data-id={qtpro.qtLine.Product__r.Id} onchange={handleDiscPlan}>
+                                </lightning-combobox>
+                            </td>
+                            <td>
+                                <div class="slds-grid">
+                                    <lightning-input type="number" value={qtpro.discountPercent}
+                                        class={qtpro.discountErrorClass} maxlength="15" data-index={qtpro.serialNumber}
+                                        onchange={handleDiscount}>
+                                    </lightning-input>
+                                    <div class="min-discount">
+                                        [{qtpro.minDiscount}-{qtpro.maxDiscount}]
+                                        <template if:true={qtpro.isPercent}>%</template>
+                                    </div>
+                                </div>
+                            </td>
+
+                            <!-- VAT Amount -->
+
+                            <td>
+                                <lightning-formatted-number value={qtpro.vatAmountTotal} format-style="currency">
+                                </lightning-formatted-number>
+                            </td>
+
+
+                            <!-- Net Price -->
+                            <td>
+                                <lightning-formatted-number value={qtpro.netPrice} format-style="currency">
+                                </lightning-formatted-number>
+                            </td>
+
+                            <!-- Gross Price -->
+                            <td>
+                                <lightning-formatted-number value={qtpro.grossPrice} format-style="currency">
+                                </lightning-formatted-number>
+                            </td>
+                            <!-- description -->
+                            <td>
+                                <lightning-textarea value={qtpro.qtLine.Description__c} maxlength="1000" class="nolble"
+                                 onchange={handleLineDescriptionChange}>
+                                </lightning-textarea>
+                            </td>
+                            </tr>
+
+                            <!-- Subscription Dates Row -->
+                            <template if:true={qtpro.qtLine.Is_Subscribe__c}>
+                                <tr key={qtpro.subscriptionKey} class="subscribed-dates-row">
+                                    <td colspan="12">
+                                        <div class="slds-grid slds-wrap slds-gutters">
+                                            <div class="slds-col slds-size_1-of-2 slds-medium-size_2-of-12"></div>
+                                            <div class="slds-col slds-size_1-of-2 slds-medium-size_3-of-12">
+                                                <p><strong>Start Date:</strong></p>
+                                                <lightning-input type="date" value={qtpro.qtLine.Start_Date__c}
+                                                    disabled=true>
+                                                </lightning-input>
+                                            </div>
+                                            <div class="slds-col slds-size_1-of-2 slds-medium-size_3-of-12">
+                                                <p><strong>End Date:</strong></p>
+                                                <lightning-input type="date" value={qtpro.qtLine.End_Date__c}
+                                                    disabled=true>
+                                                </lightning-input>
+                                            </div>
+                                            <div
+                                                class="slds-col slds-size_1-of-1 slds-large-size_3-of-12 slds-p-top_small slds-p-bottom_small slds-m-left_medium">
+                                                <div>
+                                                    <label><strong>Duration:</strong></label>
+                                                </div>
+                                                <span>{qtpro.qtLine.Month_Duration__c} Months </span>
+                                                <span>{qtpro.qtLine.Duration_in_Days__c} Days</span>
+                                            </div>
+                                        </div>
+                                    </td>
+                                </tr>
+                            </template>
+
+                        </template>
+    </template>
+
+    <template if:false={listOfQuoteLine}>
+        <div class="slds-p-around_medium">
+            <lightning-formatted-text value="No line items available"></lightning-formatted-text>
+        </div>
+    </template>
+    </tbody>
+
+
+    </table>
+    </div>
+    <div class="slds-p-top--small"></div>
+    <div class="slds-docked-form-footer opacity3">
+        <lightning-button label={labelSaveBtn} variant="brand" class="slds-button slds-button--brand"
+            onclick={handleSave} disabled={isSaveDisabled}>
+        </lightning-button>
+
+        <lightning-button label={labelCancel} class="slds-button slds-button--neutral border-1" onclick={goBack}>
+        </lightning-button>
+    </div>
+    </div>
+
+
+
+
+</template>
+</template>
